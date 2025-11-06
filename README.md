@@ -1,0 +1,2 @@
+### Reed-Solomon Proximity Gaps Visualization
+An interactive visualization tool for exploring the results of "On Reed–Solomon Proximity Gaps Conjectures" by Elizabeth Crites and Alistair Stewart [eprint/2025/2046]. 
