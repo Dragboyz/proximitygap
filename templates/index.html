@@ -522,7 +522,9 @@
                 </p>
             </div>
         </div>
+        
         <div id="status-container"></div>
+
         <section class="regime-bar-section">
             <h2>Regime Indicator</h2>
             <div class="regime-bar-container">
@@ -736,7 +738,29 @@
 
             const udrPoints = generateCurve(d => 1 - 2*d);
             const ldrPoints = generateCurve(d => Math.pow(1-d, 2));
-            
+            function pointsToPath(points) {
+                if (!points.length) return '';
+                let path = `M${points[0].x},${points[0].y}`;
+                for (let i = 1; i < points.length; i++) {
+                    path += ` L${points[i].x},${points[i].y}`;
+                }
+                return path;
+            }
+
+            // region below LDR (blue)
+            g.appendChild(createSVG('path', {
+                d: `${pointsToPath(ldrPoints)} L${chartWidth},${chartHeight} L0,${chartHeight} Z`,
+                fill: 'url(#grad-ldr)',
+                opacity: 0.35
+            }));
+
+            // region below UDR (green)
+            g.appendChild(createSVG('path', {
+                d: `${pointsToPath(udrPoints)} L${chartWidth},${chartHeight} L0,${chartHeight} Z`,
+                fill: 'url(#grad-udr)',
+                opacity: 0.35
+            }));
+
             let rwPoints = [];
             for (let i = 0; i <= samples; i++) {
                 const r = i / samples;
@@ -770,11 +794,18 @@
             ];
 
             gradients.forEach(gr => {
-                const grad = createSVG('linearGradient', {id: gr.id, x1: '0%', y1: '0%', x2: '100%', y2: '100%'});
-                grad.appendChild(createSVG('stop', {offset: '0%', style: `stop-color:${gr.color1};stop-opacity:1`}));
-                grad.appendChild(createSVG('stop', {offset: '100%', style: `stop-color:${gr.color2};stop-opacity:1`}));
+                const grad = createSVG('linearGradient', {
+                    id: gr.id, x1: '0%', y1: '0%', x2: '0%', y2: '100%'
+                });
+                grad.appendChild(createSVG('stop', {
+                    offset: '0%', style: `stop-color:${gr.color1};stop-opacity:1`
+                }));
+                grad.appendChild(createSVG('stop', {
+                    offset: '100%', style: `stop-color:${gr.color2};stop-opacity:1`
+                }));
                 defs.appendChild(grad);
             });
+
             svg.insertBefore(defs, svg.firstChild);
 
             g.appendChild(createSVG('path', {
@@ -789,10 +820,10 @@
                 d: `${pointsToPath(ldrPoints)} ${pointsToPath(rwPoints.slice().reverse())} Z`,
                 fill: 'url(#grad-rw)', opacity: 0.7
             }));
-            g.appendChild(createSVG('path', {
-                d: `${pointsToPath(udrPoints)} ${pointsToPath(ldrPoints.slice().reverse())} Z`,
-                fill: 'url(#grad-ldr)', opacity: 0.7
-            }));
+            // g.appendChild(createSVG('path', {
+            //     d: `${pointsToPath(udrPoints)} ${pointsToPath(ldrPoints.slice().reverse())} Z`,
+            //     fill: 'url(#grad-ldr)', opacity: 0.8
+            // }));
             g.appendChild(createSVG('path', {
                 d: `${pointsToPath(udrPoints)} L${chartWidth},${chartHeight} L0,${chartHeight} Z`,
                 fill: 'url(#grad-udr)', opacity: 0.7
@@ -806,10 +837,13 @@
             ].forEach(line => {
                 g.appendChild(createSVG('path', {
                     d: pointsToPath(line.points),
-                    fill: 'none', stroke: line.color,
-                    'stroke-width': line.width, 'stroke-dasharray': line.dash
+                    fill: 'none',
+                    stroke: line.color,
+                    'stroke-width': line.width,
+                    'stroke-dasharray': line.dash
                 }));
             });
+
 
             const currentX = toX(delta);
             const currentY = toY(rho);
