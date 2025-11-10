@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reed-Solomon Proximity Gaps</title>
+    <title>Reed-Solomon Proximity Gaps - FIXED</title>
     
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -474,8 +474,8 @@
                         <span>Random Words</span>
                     </div>
                     <div class="legend-region">
-                        <div class="legend-box" style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);"></div>
-                        <span>Capacity: $1-\rho$</span>
+                        <div class="legend-box" style="background: linear-gradient(135deg, #ef4410 0%, #ef4444 100%);"></div>
+                        <span>Affected bound</span>
                     </div>
                     <div class="legend-region">
                         <div class="legend-box" style="background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);"></div>
@@ -483,8 +483,7 @@
                     </div>
                 </div>
                 <p class="viz-description">
-                    <strong>Visual Region Map:</strong> Filled regions show proximity gap regimes.
-                    Green (UDR) is safe, blue (LDR) uses Johnson bound, purple shows Random Words.
+                    Green (UDR) is safe, blue (LDR) uses Johnson bound, red shows Random Words.
                 </p>
             </div>
 
@@ -517,8 +516,7 @@
                     </div>
                 </div>
                 <p class="viz-description">
-                    <strong>Key Property:</strong> Gap $H_q(x) - x \leq 1/\log_2(q)$ characterizes difference 
-                    between conjectures.
+                    Gap $H_q(x) - x \leq 1/\log_2(q)$ characterizes difference between conjectures.
                 </p>
             </div>
         </div>
@@ -594,7 +592,9 @@
             if (rho <= 0 || rho >= 1) return 0;
             const log2q = Math.log2(q);
             const log2_e_over_rho = Math.log2(Math.E / rho);
-            return 1 - rho - (log2_e_over_rho * rho) / log2q;
+            const result = 1 - rho - (log2_e_over_rho * rho) / log2q;
+            // Clamp to [0, 1]
+            return Math.max(0, Math.min(1, result));
         }
 
         const sliders = {
@@ -690,7 +690,7 @@
                 'text-anchor': 'middle', 'font-size': 12,
                 'font-weight': 'bold', fill: '#1e3a8a'
             });
-            label.textContent = `δ=${delta.toFixed(3)}`;
+            label.textContent = `delta=${delta.toFixed(3)}`;
             svg.appendChild(label);
 
             let regime = 'Attack Zone';
@@ -709,134 +709,112 @@
         }
 
         function drawRegionsChart(q, delta, rho) {
+            console.log(`[DEBUG] Drawing regions: q=${q}, delta=${delta.toFixed(3)}, rho=${rho.toFixed(3)}`);
+            
             const svg = document.getElementById('regions-chart');
             svg.innerHTML = '';
             
             const width = 500, height = 400;
-            const margin = {top: 30, right: 30, bottom: 50, left: 50};
+            const margin = {top: 30, right: 30, bottom: 50, left: 60};
             const chartWidth = width - margin.left - margin.right;
             const chartHeight = height - margin.top - margin.bottom;
 
             const g = createSVG('g', {transform: `translate(${margin.left},${margin.top})`});
             svg.appendChild(g);
 
-            const samples = 150;
-            const toX = (d) => d * chartWidth;
-            const toY = (r) => (1 - r) * chartHeight;
+            const samples = 200;
+            const toX = rhoVal => rhoVal * chartWidth;
+            const toY = deltaVal => (1 - deltaVal) * chartHeight;
 
-            function generateCurve(rhoBoundFunc) {
-                let points = [];
-                for (let i = 0; i <= samples; i++) {
-                    const delta = i / samples;
-                    const rho = rhoBoundFunc(delta);
-                    if (rho >= 0 && rho <= 1) {
-                        points.push({x: toX(delta), y: toY(rho)});
-                    }
-                }
-                return points;
-            }
-
-            const udrPoints = generateCurve(d => 1 - 2*d);
-            const ldrPoints = generateCurve(d => Math.pow(1-d, 2));
-            function pointsToPath(points) {
-                if (!points.length) return '';
-                let path = `M${points[0].x},${points[0].y}`;
-                for (let i = 1; i < points.length; i++) {
-                    path += ` L${points[i].x},${points[i].y}`;
-                }
-                return path;
-            }
-
-            // region below LDR (blue)
-            g.appendChild(createSVG('path', {
-                d: `${pointsToPath(ldrPoints)} L${chartWidth},${chartHeight} L0,${chartHeight} Z`,
-                fill: 'url(#grad-ldr)',
-                opacity: 0.35
-            }));
-
-            // region below UDR (green)
-            g.appendChild(createSVG('path', {
-                d: `${pointsToPath(udrPoints)} L${chartWidth},${chartHeight} L0,${chartHeight} Z`,
-                fill: 'url(#grad-udr)',
-                opacity: 0.35
-            }));
-
-            let rwPoints = [];
-            for (let i = 0; i <= samples; i++) {
-                const r = i / samples;
-                if (r > 0 && r < 1) {
-                    const d = randomWordsBound(r, q);
-                    if (d >= 0 && d <= 1) {
-                        rwPoints.push({x: toX(d), y: toY(r)});
-                    }
-                }
-            }
-            rwPoints.sort((a, b) => a.x - b.x);
+            // Generate curve points
+            const udrCurve = [];
+            const ldrCurve = [];
+            const rwCurve = [];
+            const capCurve = [];
             
-            const capacityPoints = generateCurve(d => 1 - d);
+            for (let i = 0; i <= samples; i++) {
+                const rhoVal = i / samples;
+                
+                // UDR: (1-ρ)/2
+                const udrDelta = (1 - rhoVal) / 2;
+                udrCurve.push({x: toX(rhoVal), y: toY(udrDelta), rho: rhoVal, delta: udrDelta});
+                
+                // LDR (Johnson)
+                const ldrDelta = 1 - Math.sqrt(rhoVal);
+                ldrCurve.push({x: toX(rhoVal), y: toY(ldrDelta), rho: rhoVal, delta: ldrDelta});
+                
+                // Random Words: depends on both ρ and q
+                let rwDelta = randomWordsBound(rhoVal, q);
+                // Ensure RW is between LDR and Capacity
+                const capDelta = 1 - rhoVal;
+                rwDelta = Math.max(ldrDelta, Math.min(rwDelta, capDelta));
+                rwCurve.push({x: toX(rhoVal), y: toY(rwDelta), rho: rhoVal, delta: rwDelta});
+                
+                // Capacity: 1-ρ
+                capCurve.push({x: toX(rhoVal), y: toY(capDelta), rho: rhoVal, delta: capDelta});
+            }
+            
+            console.log(`[DEBUG] Sample RW values at rho=0.5: ${rwCurve[100].delta.toFixed(3)}, rho=0.7: ${rwCurve[140].delta.toFixed(3)}`);
 
-            function pointsToPath(points) {
-                if (points.length === 0) return '';
-                let path = `M${points[0].x},${points[0].y}`;
-                for (let i = 1; i < points.length; i++) {
-                    path += ` L${points[i].x},${points[i].y}`;
-                }
-                return path;
+            // Helper to create path string from points
+            function makePath(points) {
+                if (!points || points.length === 0) return '';
+                return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
             }
 
-            const defs = createSVG('defs', {});
-            const gradients = [
-                {id: 'grad-udr', color1: '#86efac', color2: '#4ade80'},
-                {id: 'grad-ldr', color1: '#93c5fd', color2: '#60a5fa'},
-                {id: 'grad-rw', color1: '#c4b5fd', color2: '#a78bfa'},
-                {id: 'grad-capacity', color1: '#fbbf24', color2: '#f59e0b'},
-                {id: 'grad-unsafe', color1: '#9ca3af', color2: '#6b7280'}
+            // --- Draw regions from bottom to top ---
+            
+            // 1. GREEN - UDR safe zone (below UDR curve)
+            const greenPath = `M 0,${chartHeight} L ${chartWidth},${chartHeight} ${makePath([...udrCurve].reverse())} Z`;
+            g.appendChild(createSVG('path', {
+                d: greenPath,
+                fill: '#86efac',
+                'fill-opacity': 0.5
+            }));
+
+            // // 2. LIGHT BLUE - LDR zone (between UDR and LDR)
+            // const bluePath = `${makePath(udrCurve)} ${makePath([...ldrCurve].reverse())} Z`;
+            // g.appendChild(createSVG('path', {
+            //     d: bluePath,
+            //     fill: '#93c5fd',
+            //     'fill-opacity': 0.6
+            // }));
+
+            // // 3. PURPLE - Random Words zone (between LDR and RW)
+            // const purplePath = `${makePath(ldrCurve)} ${makePath([...rwCurve].reverse())} Z`;
+            // g.appendChild(createSVG('path', {
+            //     d: purplePath,
+            //     fill: '#c4b5fd',
+            //     'fill-opacity': 0.45
+            // }));
+
+            // 4. ORANGE - Capacity zone (between RW and Capacity)
+            const orangePath = `${makePath(rwCurve)} ${makePath([...capCurve].reverse())} Z`;
+            g.appendChild(createSVG('path', {
+                d: orangePath,
+                fill: '#dc2626',
+                'fill-opacity': 0.35
+            }));
+
+            // 5. GRAY - Unsafe zone (above Capacity)
+            const grayPath = `${makePath(capCurve)} L ${chartWidth},0 L 0,0 Z`;
+            g.appendChild(createSVG('path', {
+                d: grayPath,
+                fill: '#9ca3af',
+                'fill-opacity': 0.5
+            }));
+
+            // --- Draw boundary lines ---
+            const lines = [
+                {curve: udrCurve, color: '#16a34a', width: 2.5, dash: ''},
+                {curve: ldrCurve, color: '#2563eb', width: 2.5, dash: ''},
+                {curve: rwCurve, color: '#7c3aed', width: 2.5, dash: '4,2'},
+                {curve: capCurve, color: '#dc2626', width: 2.5, dash: ''}
             ];
 
-            gradients.forEach(gr => {
-                const grad = createSVG('linearGradient', {
-                    id: gr.id, x1: '0%', y1: '0%', x2: '0%', y2: '100%'
-                });
-                grad.appendChild(createSVG('stop', {
-                    offset: '0%', style: `stop-color:${gr.color1};stop-opacity:1`
-                }));
-                grad.appendChild(createSVG('stop', {
-                    offset: '100%', style: `stop-color:${gr.color2};stop-opacity:1`
-                }));
-                defs.appendChild(grad);
-            });
-
-            svg.insertBefore(defs, svg.firstChild);
-
-            g.appendChild(createSVG('path', {
-                d: `M0,0 L${chartWidth},0 L${chartWidth},${toY(0)} ${pointsToPath(capacityPoints.slice().reverse())} Z`,
-                fill: 'url(#grad-unsafe)', opacity: 0.7
-            }));
-            g.appendChild(createSVG('path', {
-                d: `${pointsToPath(rwPoints)} ${pointsToPath(capacityPoints.slice().reverse())} Z`,
-                fill: 'url(#grad-capacity)', opacity: 0.7
-            }));
-            g.appendChild(createSVG('path', {
-                d: `${pointsToPath(ldrPoints)} ${pointsToPath(rwPoints.slice().reverse())} Z`,
-                fill: 'url(#grad-rw)', opacity: 0.7
-            }));
-            // g.appendChild(createSVG('path', {
-            //     d: `${pointsToPath(udrPoints)} ${pointsToPath(ldrPoints.slice().reverse())} Z`,
-            //     fill: 'url(#grad-ldr)', opacity: 0.8
-            // }));
-            g.appendChild(createSVG('path', {
-                d: `${pointsToPath(udrPoints)} L${chartWidth},${chartHeight} L0,${chartHeight} Z`,
-                fill: 'url(#grad-udr)', opacity: 0.7
-            }));
-
-            [
-                {points: udrPoints, color: '#16a34a', width: 1.5, dash: ''},
-                {points: ldrPoints, color: '#2563eb', width: 1.5, dash: ''},
-                {points: rwPoints, color: '#7c3aed', width: 2, dash: '4,2'},
-                {points: capacityPoints, color: '#dc2626', width: 2, dash: ''}
-            ].forEach(line => {
+            lines.forEach(line => {
                 g.appendChild(createSVG('path', {
-                    d: pointsToPath(line.points),
+                    d: makePath(line.curve),
                     fill: 'none',
                     stroke: line.color,
                     'stroke-width': line.width,
@@ -844,81 +822,62 @@
                 }));
             });
 
-
-            const currentX = toX(delta);
-            const currentY = toY(rho);
-            g.appendChild(createSVG('circle', {
-                cx: currentX, cy: currentY, r: 6,
-                fill: '#dc2626', stroke: '#ffffff', 'stroke-width': 2
-            }));
-
+            // --- Grid ---
             for (let i = 0; i <= 10; i++) {
                 const x = i * chartWidth / 10;
                 const y = i * chartHeight / 10;
-                g.appendChild(createSVG('line', {
-                    x1: x, y1: 0, x2: x, y2: chartHeight,
-                    stroke: '#e5e7eb', 'stroke-width': 0.5, opacity: 0.5
-                }));
-                g.appendChild(createSVG('line', {
-                    x1: 0, y1: y, x2: chartWidth, y2: y,
-                    stroke: '#e5e7eb', 'stroke-width': 0.5, opacity: 0.5
-                }));
+                g.appendChild(createSVG('line', {x1:x, y1:0, x2:x, y2:chartHeight, stroke:'#e5e7eb', 'stroke-width':0.5}));
+                g.appendChild(createSVG('line', {x1:0, y1:y, x2:chartWidth, y2:y, stroke:'#e5e7eb', 'stroke-width':0.5}));
             }
 
-            g.appendChild(createSVG('line', {
-                x1: 0, y1: chartHeight, x2: chartWidth, y2: chartHeight,
-                stroke: '#1f2937', 'stroke-width': 2
-            }));
-            g.appendChild(createSVG('line', {
-                x1: 0, y1: 0, x2: 0, y2: chartHeight,
-                stroke: '#1f2937', 'stroke-width': 2
-            }));
+            // --- Axes ---
+            g.appendChild(createSVG('line', {x1:0, y1:chartHeight, x2:chartWidth, y2:chartHeight, stroke:'#1f2937', 'stroke-width':2}));
+            g.appendChild(createSVG('line', {x1:0, y1:0, x2:0, y2:chartHeight, stroke:'#1f2937', 'stroke-width':2}));
 
+            // --- Axis ticks and labels ---
             for (let i = 0; i <= 10; i++) {
                 const val = i / 10;
-                const x = i * chartWidth / 10;
-                const y = chartHeight - (i * chartHeight / 10);
-                
-                g.appendChild(createSVG('line', {
-                    x1: x, y1: chartHeight, x2: x, y2: chartHeight + 5,
-                    stroke: '#1f2937', 'stroke-width': 1.5
-                }));
-                const xText = createSVG('text', {
-                    x: x, y: chartHeight + 18,
-                    'text-anchor': 'middle', 'font-size': 10, fill: '#4b5563'
-                });
-                xText.textContent = val.toFixed(1);
-                g.appendChild(xText);
-                
-                g.appendChild(createSVG('line', {
-                    x1: 0, y1: y, x2: -5, y2: y,
-                    stroke: '#1f2937', 'stroke-width': 1.5
-                }));
-                const yText = createSVG('text', {
-                    x: -10, y: y + 3,
-                    'text-anchor': 'end', 'font-size': 10, fill: '#4b5563'
-                });
-                yText.textContent = val.toFixed(1);
-                g.appendChild(yText);
+                const x = val * chartWidth;
+                const y = chartHeight - val * chartHeight;
+
+                // x-axis (ρ)
+                g.appendChild(createSVG('line', {x1:x, y1:chartHeight, x2:x, y2:chartHeight+5, stroke:'#1f2937','stroke-width':1.5}));
+                const xt = createSVG('text', {x:x, y:chartHeight+18, 'text-anchor':'middle','font-size':10, fill:'#4b5563'});
+                xt.textContent = val.toFixed(1);
+                g.appendChild(xt);
+
+                // y-axis (δ)
+                g.appendChild(createSVG('line', {x1:0, y1:y, x2:-5, y2:y, stroke:'#1f2937','stroke-width':1.5}));
+                const yt = createSVG('text', {x:-10, y:y+3, 'text-anchor':'end','font-size':10, fill:'#4b5563'});
+                yt.textContent = val.toFixed(1);
+                g.appendChild(yt);
             }
 
+            // --- Axis labels ---
             const xLabel = createSVG('text', {
-                x: chartWidth / 2, y: chartHeight + 42,
-                'text-anchor': 'middle', 'font-size': 13,
-                'font-weight': 'bold', fill: '#1f2937'
+                x: chartWidth/2, y: chartHeight+40,
+                'text-anchor':'middle', 'font-size':13, 'font-weight':'bold', fill:'#1f2937'
             });
-            xLabel.textContent = 'δ';
+            xLabel.textContent = 'ρ';
             g.appendChild(xLabel);
 
             const yLabel = createSVG('text', {
-                x: -chartHeight / 2, y: -38,
-                'text-anchor': 'middle', 'font-size': 13,
-                'font-weight': 'bold', fill: '#1f2937',
-                transform: `rotate(-90, -${chartHeight/2}, -38)`
+                x: -chartHeight/2, y: -45,
+                'text-anchor':'middle', 'font-size':13, 'font-weight':'bold', fill:'#1f2937',
+                transform: `rotate(-90)`
             });
-            yLabel.textContent = 'ρ';
+            yLabel.textContent = 'δ';
             g.appendChild(yLabel);
+
+            // --- Marker for current parameters ---
+            const cx = toX(rho);
+            const cy = toY(delta);
+            g.appendChild(createSVG('circle', {
+                cx: cx, cy: cy, r: 6,
+                fill: '#ef4444', stroke: '#ffffff', 'stroke-width': 2
+            }));
         }
+
 
         function update() {
             const q = parseInt(sliders.q.value);
@@ -940,6 +899,8 @@
             const origCap = 1 - rho;
             const gap = entropy - delta;
             const randWords = randomWordsBound(rho, q);
+
+            console.log(`[DEBUG] Update: rho=${rho.toFixed(3)}, q=${q}, randWords=${randWords.toFixed(3)}`);
 
             displays.rho.textContent = rho.toFixed(3);
             displays.entropy.textContent = entropy.toFixed(3);
@@ -1014,11 +975,6 @@
                 fill: 'none', stroke: '#dc2626', 'stroke-width': 2.5
             }));
 
-            // g.appendChild(createSVG('path', {
-            //     d: genPath(0.01, 0.99, cw, ch, d => 1-randomWordsBound(rho, q)),
-            //     fill: 'none', stroke: '#9333ea', 'stroke-width': 2.5, 'stroke-dasharray': '5,5'
-            // }));
-
             g.appendChild(createSVG('path', {
                 d: genPath(0.01, 0.99, cw, ch, d => 1-Hq(d,q)),
                 fill: 'none', stroke: '#06b6d4', 'stroke-width': 2.5
@@ -1030,7 +986,7 @@
             }));
 
             drawAxes(g, cw, ch);
-            drawLabels(g, cw, ch, 'δ', 'ρ');
+            drawLabels(g, cw, ch, 'delta', 'rho');
         }
 
         function drawChart2(q, delta) {
