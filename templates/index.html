@@ -386,6 +386,44 @@
             .finding-columns, .viz-grid { grid-template-columns: 1fr; }
             h1 { font-size: 1.8em; }
         }
+        /* Overlay container for zoomed charts */
+        .zoom-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.85); /* slate-dark with opacity */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            cursor: zoom-out;
+            backdrop-filter: blur(6px);
+            transition: opacity 0.3s ease-in-out;
+        }
+
+        /* The zoomed chart itself */
+        .zoom-overlay svg {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            max-width: 90vw;
+            max-height: 85vh;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.3);
+            cursor: zoom-out;
+        }
+
+        /* Cursor hint for clickable charts */
+        .viz-card svg {
+            cursor: zoom-in;
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .viz-card svg:hover {
+            transform: scale(1.02);
+        }
+
     </style>
 </head>
 <body>
@@ -414,14 +452,14 @@
                         <span>Block Length ($n$)</span>
                         <span class="value-display" id="n-display">128</span>
                     </label>
-                    <input type="range" id="n-slider" min="32" max="256" step="16" value="128">
+                    <input type="range" id="n-slider" min="10" max="40" step="1" value="25">
                 </div>
                 <div class="control-group">
                     <label>
                         <span>Dimension ($k$)</span>
                         <span class="value-display" id="k-display">64</span>
                     </label>
-                    <input type="range" id="k-slider" min="16" max="240" step="8" value="64">
+                    <input type="range" id="k-slider" min="9" max="39" step="1" value="24">
                 </div>
                 <div class="control-group">
                     <label>
@@ -880,28 +918,27 @@
 
 
         function update() {
-            // const q = parseInt(sliders.q.value);
-            const exponent_b = parseInt(sliders.q.value);
-            const n = parseInt(sliders.n.value);
-            const k = Math.min(parseInt(sliders.k.value), n - 8);
+            const exp_q = parseInt(sliders.q.value, 10);
+            const exp_n = parseInt(sliders.n.value, 10);
+            let exp_k = parseInt(sliders.k.value, 10);
             const delta = parseFloat(sliders.delta.value);
-            
-            
-            // Update the display to show 2^b (e.g., 2^32)
-            displays.q.textContent = `2^${exponent_b}`;
 
-            // Calculate the actual field size q = 2^b
-            const q = Math.pow(2, exponent_b);
-            
-            
+            // Ensure k exponent is always < n exponent
+            if (exp_k >= exp_n) {
+                exp_k = exp_n - 1;
+                sliders.k.value = exp_k;
+            }
 
-            // displays.q.textContent = q;
-            displays.n.textContent = n;
-            displays.k.textContent = k;
+            // Actual values
+            const q = Math.pow(2, exp_q);
+            const n = Math.pow(2, exp_n);
+            const k = Math.pow(2, exp_k);
+
+            // Displays: symbolic form
+            displays.q.textContent = `2^${exp_q}`;
+            displays.n.textContent = `2^${exp_n}`;
+            displays.k.textContent = `2^${exp_k}`;
             displays.delta.textContent = delta.toFixed(3);
-
-            sliders.k.max = n - 8;
-            sliders.k.value = k;
 
             const rho = k / n;
             const entropy = Hq(delta, q);
@@ -910,8 +947,6 @@
             const gap = entropy - delta;
             const randWords = randomWordsBound(rho, q);
 
-            console.log(`[DEBUG] Update: rho=${rho.toFixed(3)}, q=${q}, randWords=${randWords.toFixed(3)}`);
-
             displays.rho.textContent = rho.toFixed(3);
             displays.entropy.textContent = entropy.toFixed(3);
             displays.capacity.textContent = listCap.toFixed(3);
@@ -919,17 +954,16 @@
             displays.randomWords.textContent = randWords.toFixed(3);
 
             let statusHTML = '';
-            
             if (rho > listCap) {
                 statusHTML += `<div class="status-box status-danger">
                     <strong>List-Decoding Capacity Violation</strong>
-                    $\\rho = ${rho.toFixed(3)} > 1 - H_q(\\delta) = ${listCap.toFixed(3)}$. 
+                    $\\rho = ${rho.toFixed(3)} > 1 - H_q(\\delta) = ${listCap.toFixed(3)}$.
                     List size may be exponential: $L \\geq q^{\\Omega(\\eta n)}$.
                 </div>`;
             } else if (delta > randWords) {
                 statusHTML += `<div class="status-box status-warning">
                     <strong>Random Words Bound Violation (Diamond-Gruen 2025)</strong>
-                    $\\delta = ${delta.toFixed(3)} > ${randWords.toFixed(3)}$. 
+                    $\\delta = ${delta.toFixed(3)} > ${randWords.toFixed(3)}$.
                     Capacity conjecture proven false in this regime.
                 </div>`;
             } else if (delta > origCap) {
@@ -961,6 +995,7 @@
                 });
             }
         }
+
 
         function drawChart1(q, n, k, delta, rho) {
             const svg = document.getElementById('chart1');
@@ -1095,6 +1130,42 @@
         });
 
         update();
+    
+    function enableChartZoom() {
+        const svgs = document.querySelectorAll('.viz-card svg');
+
+        svgs.forEach(svg => {
+            svg.addEventListener('click', () => {
+                // If already zoomed, do nothing (handled by overlay click)
+                if (document.querySelector('.zoom-overlay')) return;
+
+                // Clone the clicked chart for display
+                const clone = svg.cloneNode(true);
+                clone.removeAttribute('width');
+                clone.removeAttribute('height');
+
+                // Create overlay
+                const overlay = document.createElement('div');
+                overlay.classList.add('zoom-overlay');
+                overlay.appendChild(clone);
+
+                // When overlay is clicked, remove it
+                overlay.addEventListener('click', () => {
+                    overlay.classList.add('fade-out');
+                    overlay.style.opacity = '0';
+                    setTimeout(() => overlay.remove(), 250);
+                });
+
+                document.body.appendChild(overlay);
+            });
+        });
+    }
+
+    // Run after everything loads
+    document.addEventListener("DOMContentLoaded", () => {
+        enableChartZoom();
+    });
+
     </script>
 </body>
 </html>
