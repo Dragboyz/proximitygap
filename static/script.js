@@ -163,7 +163,7 @@ function drawRegimeBar(rho, delta, q) {
             y1: barY,
             x2: b.x,
             y2: barY + barHeight,
-            stroke: "#334155",
+            stroke: "#37b9b3ff",
             "stroke-width": 2
         }));
 
@@ -173,7 +173,7 @@ function drawRegimeBar(rho, delta, q) {
             "text-anchor": "middle",
             "font-size": 12,
             "font-weight": "bold",
-            fill: "#334155"
+            fill: "#3f7fd8ff"
         });
         text.textContent = b.label;
         svg.appendChild(text);
@@ -185,7 +185,7 @@ function drawRegimeBar(rho, delta, q) {
         y1: barY - 10,
         x2: cx,
         y2: barY + barHeight + 10,
-        stroke: "#1e3a8a",
+        stroke: "#24d6ddff",
         "stroke-width": 3,
         "stroke-dasharray": "5,3"
     }));
@@ -194,7 +194,7 @@ function drawRegimeBar(rho, delta, q) {
         cx,
         cy: barY - 10,
         r: 5,
-        fill: "#1e3a8a",
+        fill: "#0fbad4ff",
         stroke: "#ffffff",
         "stroke-width": 2
     }));
@@ -205,7 +205,7 @@ function drawRegimeBar(rho, delta, q) {
         "text-anchor": "middle",
         "font-size": 12,
         "font-weight": "bold",
-        fill: "#1e3a8a"
+        fill: "#1e8a64ff"
     });
     label.textContent = `delta=${delta.toFixed(3)}`;
     svg.appendChild(label);
@@ -615,8 +615,6 @@ function enableChartZoom() {
     });
 }
 
-// ---------- Init ----------
-
 document.addEventListener("DOMContentLoaded", () => {
     // Wire DOM refs
     sliders = {
@@ -640,14 +638,44 @@ document.addEventListener("DOMContentLoaded", () => {
 
     statusContainer = document.getElementById("status-container");
 
-    // Attach listeners
+    // Attach slider listeners
     Object.values(sliders).forEach(s => {
         if (s) s.addEventListener("input", update);
     });
 
+    // Theme toggle
+    const themeToggle = document.getElementById("theme-toggle");
+
+    function setTheme(theme) {
+        const body = document.body;
+        if (theme === "dark") {
+            body.classList.add("dark-theme");
+            if (themeToggle) themeToggle.textContent = "☀️ Day";
+        } else {
+            body.classList.remove("dark-theme");
+            if (themeToggle) themeToggle.textContent = "🌙 Night";
+        }
+        localStorage.setItem("theme", theme);
+    }
+
+    // Load saved preference
+    const saved = localStorage.getItem("theme");
+    if (saved === "dark") {
+        setTheme("dark");
+    } else {
+        setTheme("light");
+    }
+
+    if (themeToggle) {
+        themeToggle.addEventListener("click", () => {
+            const isDark = document.body.classList.contains("dark-theme");
+            setTheme(isDark ? "light" : "dark");
+        });
+    }
+
     // Initial render
     update();
 
-    // Enable zoom
+    // Enable zoom after initial SVGs rendered
     enableChartZoom();
 });

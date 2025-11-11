@@ -4,13 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reed-Solomon Proximity Gaps</title>
+    
 
     <!-- External CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
     <!-- KaTeX styles -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
-
+    
     <!-- KaTeX scripts -->
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
@@ -18,14 +19,23 @@
 <body>
     <div class="container">
         <header>
-            <h1>Reed-Solomon Proximity Gaps</h1>
-            <p class="subtitle">
-                Visualization Including
-                <em><a href="http://eprint.iacr.org/2025/2046.pdf">eprint.iacr.org/2025/2046</a> & 
-                <a href="http://eprint.iacr.org/2025/2010.pdf">eprint.iacr.org/2025/2010</a></em>
-            </p>
+            <div class="header-row">
+                <div>
+                    <h1>Reed-Solomon Proximity Gaps</h1>
+                    <p class="subtitle">
+                        Visualization Including
+                            <a href="http://eprint.iacr.org/2025/2046.pdf">eprint.iacr.org/2025/2046</a> &
+                            <a href="http://eprint.iacr.org/2025/2010.pdf">eprint.iacr.org/2025/2010</a>
+                    </p>
+                </div>
+
+                <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
+                    🌙 Night
+                </button>
+            </div>
         </header>
 
+        
         <section class="controls">
             <h3>Parameter Configuration</h3>
             <div class="control-row">
