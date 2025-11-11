@@ -70,7 +70,7 @@ function update() {
     displays.capacity.textContent = listCap.toFixed(3);
     displays.gap.textContent = gap.toFixed(3);
     displays.randomWords.textContent = randWords.toFixed(3);
-    displays.capacityGap.textContent = capacityGap.toFixed(6);
+    displays.capacityGap.textContent = capacityGap.toFixed(3);
 
     // Status box
     let statusHTML = "";
