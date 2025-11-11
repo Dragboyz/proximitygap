@@ -48,7 +48,7 @@ function update() {
 
     // Enforce delta < rho
     if (delta >= rho) {
-        delta = Math.max(0, rho - 0.01);  // small safety so it doesn't go negative
+        delta = Math.max(0, rho - 0.01);
         sliders.delta.value = delta;
     }
 
@@ -63,35 +63,37 @@ function update() {
     const origCap = 1 - rho;
     const gap = entropy - delta;
     const randWords = randomWordsBound(rho, q);
+    const capacityGap = origCap - randWords;
 
     displays.rho.textContent = rho.toFixed(3);
     displays.entropy.textContent = entropy.toFixed(3);
     displays.capacity.textContent = listCap.toFixed(3);
     displays.gap.textContent = gap.toFixed(3);
     displays.randomWords.textContent = randWords.toFixed(3);
+    displays.capacityGap.textContent = capacityGap.toFixed(6);
 
     // Status box
     let statusHTML = "";
     if (rho > listCap) {
         statusHTML += `<div class="status-box status-danger">
-            <strong>List-Decoding Capacity Violation</strong>
+            <strong>⚠️ List-Decoding Capacity Violation</strong>
             $\\rho = ${rho.toFixed(3)} > 1 - H_q(\\delta) = ${listCap.toFixed(3)}$.
             List size may be exponential: $L \\geq q^{\\Omega(\\eta n)}$.
         </div>`;
     } else if (delta > randWords) {
         statusHTML += `<div class="status-box status-warning">
-            <strong>Random Words Bound Violation (Diamond-Gruen 2025)</strong>
+            <strong>⚠️ Random Words Bound Violation (Diamond-Gruen 2025)</strong>
             $\\delta = ${delta.toFixed(3)} > ${randWords.toFixed(3)}$.
             Capacity conjecture proven false in this regime.
         </div>`;
     } else if (delta > origCap) {
         statusHTML += `<div class="status-box status-info">
-            <strong>Above Capacity But Within Random Words</strong>
+            <strong>ℹ️ Above Capacity But Within Random Words</strong>
             $\\delta = ${delta.toFixed(3)} > 1-\\rho = ${origCap.toFixed(3)}$ but $< ${randWords.toFixed(3)}$.
         </div>`;
     } else {
         statusHTML += `<div class="status-box status-success">
-            <strong>All Parameters Safe</strong>
+            <strong>✓ All Parameters Safe</strong>
             $\\delta = ${delta.toFixed(3)}$ within all safe bounds.
         </div>`;
     }
@@ -102,6 +104,7 @@ function update() {
     drawRegionsChart(q, delta, rho);
     drawChart1(q, n, k, delta, rho);
     drawChart2(q, delta);
+    drawGapChart(q, rho);
 
     // Re-render math
     if (window.renderMathInElement) {
@@ -122,8 +125,8 @@ function drawRegimeBar(rho, delta, q) {
     svg.innerHTML = "";
 
     const width = 990;
-    const barY = 60;
-    const barHeight = 40;
+    const barY = 70;
+    const barHeight = 50;
 
     const uniqueBound = (1 - rho) / 2;
     const johnsonBound = 1 - Math.sqrt(rho);
@@ -136,11 +139,11 @@ function drawRegimeBar(rho, delta, q) {
     const x4 = capacityBound * width;
 
     const regions = [
-        { x: 0,    w: x1,        color: "#22c55e" },
-        { x: x1,   w: x2 - x1,   color: "#3b82f6" },
-        { x: x2,   w: x3 - x2,   color: "#9333ea" },
-        { x: x3,   w: x4 - x3,   color: "#f97316" },
-        { x: x4,   w: width-x4,  color: "#ef4444" }
+        { x: 0,    w: x1,        color: "#10b981", label: "Unique" },
+        { x: x1,   w: x2 - x1,   color: "#3b82f6", label: "Johnson" },
+        { x: x2,   w: x3 - x2,   color: "#8b5cf6", label: "Random" },
+        { x: x3,   w: x4 - x3,   color: "#f59e0b", label: "Cap" },
+        { x: x4,   w: width-x4,  color: "#ef4444", label: "Attack" }
     ];
 
     regions.forEach(r => {
@@ -150,70 +153,88 @@ function drawRegimeBar(rho, delta, q) {
             width: r.w,
             height: barHeight,
             fill: r.color,
-            opacity: 0.7
+            opacity: 0.8
         }));
     });
 
     const boundaries = [
-        { x: 0,       label: "0" },
-        { x: x1,      label: uniqueBound.toFixed(2) },
-        { x: x2,      label: johnsonBound.toFixed(2) },
-        { x: x3,      label: randomBound.toFixed(2) },
-        { x: x4,      label: capacityBound.toFixed(2) },
-        { x: width,   label: "1" }
+        { x: 0,       label: "0", value: 0 },
+        { x: x1,      label: uniqueBound.toFixed(3), value: uniqueBound },
+        { x: x2,      label: johnsonBound.toFixed(3), value: johnsonBound },
+        { x: x3,      label: randomBound.toFixed(3), value: randomBound },
+        { x: x4,      label: capacityBound.toFixed(3), value: capacityBound },
+        { x: width,   label: "1", value: 1 }
     ];
 
-    boundaries.forEach(b => {
+    // Draw boundary lines and labels with smart positioning
+    boundaries.forEach((b, i) => {
         svg.appendChild(createSVG("line", {
             x1: b.x,
             y1: barY,
             x2: b.x,
             y2: barY + barHeight,
-            stroke: "#37b9b3ff",
-            "stroke-width": 2
+            stroke: "#1f2937",
+            "stroke-width": 2.5
         }));
 
+        // Alternate label positions to prevent collision
+        const labelY = barY + barHeight + (i % 2 === 0 ? 25 : 45);
         const text = createSVG("text", {
             x: b.x,
-            y: barY + barHeight + 18,
+            y: labelY,
             "text-anchor": "middle",
-            "font-size": 12,
-            "font-weight": "bold",
-            fill: "#3f7fd8ff"
+            "font-size": 11,
+            "font-weight": "600",
+            fill: "#374151",
+            class: "regime-label"
         });
         text.textContent = b.label;
         svg.appendChild(text);
+
+        // Draw connector lines for alternating labels
+        if (i % 2 === 1) {
+            svg.appendChild(createSVG("line", {
+                x1: b.x,
+                y1: barY + barHeight,
+                x2: b.x,
+                y2: labelY - 6,
+                stroke: "#9ca3af",
+                "stroke-width": 1,
+                "stroke-dasharray": "2,2"
+            }));
+        }
     });
 
     const cx = Math.max(0, Math.min(width, delta * width));
     svg.appendChild(createSVG("line", {
         x1: cx,
-        y1: barY - 10,
+        y1: barY - 20,
         x2: cx,
-        y2: barY + barHeight + 10,
-        stroke: "#24d6ddff",
+        y2: barY + barHeight + 15,
+        stroke: "#ec4899",
         "stroke-width": 3,
-        "stroke-dasharray": "5,3"
+        "stroke-dasharray": "6,4"
     }));
 
     svg.appendChild(createSVG("circle", {
         cx,
-        cy: barY - 10,
-        r: 5,
-        fill: "#0fbad4ff",
+        cy: barY - 20,
+        r: 6,
+        fill: "#ec4899",
         stroke: "#ffffff",
-        "stroke-width": 2
+        "stroke-width": 2.5
     }));
 
     const label = createSVG("text", {
         x: cx,
-        y: barY - 18,
+        y: barY - 30,
         "text-anchor": "middle",
-        "font-size": 12,
+        "font-size": 13,
         "font-weight": "bold",
-        fill: "#1e8a64ff"
+        fill: "#be185d",
+        class: "delta-label"
     });
-    label.textContent = `delta=${delta.toFixed(3)}`;
+    label.textContent = `δ=${delta.toFixed(3)}`;
     svg.appendChild(label);
 
     let regime = "Attack Zone";
@@ -224,13 +245,14 @@ function drawRegimeBar(rho, delta, q) {
 
     const title = createSVG("text", {
         x: width / 2,
-        y: 14,
+        y: 25,
         "text-anchor": "middle",
-        "font-size": 14,
+        "font-size": 16,
         "font-weight": "bold",
-        fill: "#1e3a8a"
+        fill: "#1e3a8a",
+        class: "regime-title"
     });
-    title.textContent = `Current: ${regime}`;
+    title.textContent = `Current Regime: ${regime}`;
     svg.appendChild(title);
 }
 
@@ -238,8 +260,8 @@ function drawRegionsChart(q, delta, rho) {
     const svg = document.getElementById("regions-chart");
     svg.innerHTML = "";
 
-    const width = 500, height = 400;
-    const margin = { top: 30, right: 30, bottom: 50, left: 60 };
+    const width = 550, height = 450;
+    const margin = { top: 35, right: 35, bottom: 55, left: 65 };
     const chartWidth = width - margin.left - margin.right;
     const chartHeight = height - margin.top - margin.bottom;
 
@@ -248,7 +270,7 @@ function drawRegionsChart(q, delta, rho) {
     });
     svg.appendChild(g);
 
-    const samples = 200;
+    const samples = 300;
     const toX = rhoVal => rhoVal * chartWidth;
     const toY = deltaVal => (1 - deltaVal) * chartHeight;
 
@@ -281,48 +303,7 @@ function drawRegionsChart(q, delta, rho) {
             .join(" ");
     }
 
-    const greenPath = `M 0,${chartHeight} L ${chartWidth},${chartHeight} ${makePath(
-        [...udrCurve].reverse()
-    )} Z`;
-    g.appendChild(createSVG("path", {
-        d: greenPath,
-        fill: "#86efac",
-        "fill-opacity": 0.5
-    }));
-
-    const orangePath = `${makePath(rwCurve)} ${makePath(
-        [...capCurve].reverse()
-    )} Z`;
-    g.appendChild(createSVG("path", {
-        d: orangePath,
-        fill: "#dc2626",
-        "fill-opacity": 0.35
-    }));
-
-    const grayPath = `${makePath(capCurve)} L ${chartWidth},0 L 0,0 Z`;
-    g.appendChild(createSVG("path", {
-        d: grayPath,
-        fill: "#9ca3af",
-        "fill-opacity": 0.5
-    }));
-
-    const lines = [
-        { curve: udrCurve, color: "#16a34a", width: 2.5, dash: "" },
-        { curve: ldrCurve, color: "#2563eb", width: 2.5, dash: "" },
-        { curve: rwCurve, color: "#7c3aed", width: 2.5, dash: "4,2" },
-        { curve: capCurve, color: "#dc2626", width: 2.5, dash: "" }
-    ];
-
-    lines.forEach(line => {
-        g.appendChild(createSVG("path", {
-            d: makePath(line.curve),
-            fill: "none",
-            stroke: line.color,
-            "stroke-width": line.width,
-            "stroke-dasharray": line.dash
-        }));
-    });
-
+    // Grid
     for (let i = 0; i <= 10; i++) {
         const x = (i * chartWidth) / 10;
         const y = (i * chartHeight) / 10;
@@ -336,15 +317,62 @@ function drawRegionsChart(q, delta, rho) {
         }));
     }
 
+    // Filled regions
+    const greenPath = `M 0,${chartHeight} L ${chartWidth},${chartHeight} ${makePath(
+        [...udrCurve].reverse()
+    )} Z`;
+    g.appendChild(createSVG("path", {
+        d: greenPath,
+        fill: "#10b981",
+        "fill-opacity": 0.2
+    }));
+
+    const redPath = `${makePath(rwCurve)} ${makePath(
+        [...capCurve].reverse()
+    )} Z`;
+    g.appendChild(createSVG("path", {
+        d: redPath,
+        fill: "#ef4444",
+        "fill-opacity": 0.2
+    }));
+
+    const grayPath = `${makePath(capCurve)} L ${chartWidth},0 L 0,0 Z`;
+    g.appendChild(createSVG("path", {
+        d: grayPath,
+        fill: "#6b7280",
+        "fill-opacity": 0.15
+    }));
+
+    // Curves
+    const lines = [
+        { curve: udrCurve, color: "#10b981", width: 3, dash: "" },
+        { curve: ldrCurve, color: "#3b82f6", width: 3, dash: "" },
+        { curve: rwCurve, color: "#8b5cf6", width: 3, dash: "5,3" },
+        { curve: capCurve, color: "#f59e0b", width: 3, dash: "" }
+    ];
+
+    lines.forEach(line => {
+        g.appendChild(createSVG("path", {
+            d: makePath(line.curve),
+            fill: "none",
+            stroke: line.color,
+            "stroke-width": line.width,
+            "stroke-dasharray": line.dash,
+            "stroke-linecap": "round"
+        }));
+    });
+
+    // Axes
     g.appendChild(createSVG("line", {
         x1: 0, y1: chartHeight, x2: chartWidth, y2: chartHeight,
-        stroke: "#1f2937", "stroke-width": 2
+        stroke: "#1f2937", "stroke-width": 2.5
     }));
     g.appendChild(createSVG("line", {
         x1: 0, y1: 0, x2: 0, y2: chartHeight,
-        stroke: "#1f2937", "stroke-width": 2
+        stroke: "#1f2937", "stroke-width": 2.5
     }));
 
+    // Axis labels
     for (let i = 0; i <= 10; i++) {
         const val = i / 10;
         const x = val * chartWidth;
@@ -355,10 +383,11 @@ function drawRegionsChart(q, delta, rho) {
             stroke: "#1f2937", "stroke-width": 1.5
         }));
         const xt = createSVG("text", {
-            x, y: chartHeight + 18,
+            x, y: chartHeight + 20,
             "text-anchor": "middle",
-            "font-size": 10,
-            fill: "#4b5563"
+            "font-size": 11,
+            fill: "#4b5563",
+            class: "axis-label"
         });
         xt.textContent = val.toFixed(1);
         g.appendChild(xt);
@@ -368,10 +397,11 @@ function drawRegionsChart(q, delta, rho) {
             stroke: "#1f2937", "stroke-width": 1.5
         }));
         const yt = createSVG("text", {
-            x: -10, y: y + 3,
+            x: -10, y: y + 4,
             "text-anchor": "end",
-            "font-size": 10,
-            fill: "#4b5563"
+            "font-size": 11,
+            fill: "#4b5563",
+            class: "axis-label"
         });
         yt.textContent = val.toFixed(1);
         g.appendChild(yt);
@@ -379,34 +409,37 @@ function drawRegionsChart(q, delta, rho) {
 
     const xLabel = createSVG("text", {
         x: chartWidth / 2,
-        y: chartHeight + 40,
+        y: chartHeight + 45,
         "text-anchor": "middle",
-        "font-size": 13,
+        "font-size": 14,
         "font-weight": "bold",
-        fill: "#1f2937"
+        fill: "#1f2937",
+        class: "axis-title"
     });
-    xLabel.textContent = "ρ";
+    xLabel.textContent = "rho (Code Rate)";
     g.appendChild(xLabel);
 
     const yLabel = createSVG("text", {
         x: -chartHeight / 2,
-        y: -45,
+        y: -48,
         "text-anchor": "middle",
-        "font-size": 13,
+        "font-size": 14,
         "font-weight": "bold",
         fill: "#1f2937",
-        transform: "rotate(-90)"
+        transform: "rotate(-90)",
+        class: "axis-title"
     });
-    yLabel.textContent = "δ";
+    yLabel.textContent = "δ (Error Rate)";
     g.appendChild(yLabel);
 
+    // Current point
     const cx = rho * chartWidth;
     const cy = (1 - delta) * chartHeight;
     g.appendChild(createSVG("circle", {
-        cx, cy, r: 6,
-        fill: "#ef4444",
+        cx, cy, r: 7,
+        fill: "#ec4899",
         stroke: "#ffffff",
-        "stroke-width": 2
+        "stroke-width": 2.5
     }));
 }
 
@@ -414,93 +447,258 @@ function drawChart1(q, n, k, delta, rho) {
     const svg = document.getElementById("chart1");
     svg.innerHTML = "";
 
-    const w = 500, h = 400;
-    const m = { top: 30, right: 30, bottom: 50, left: 50 };
+    const w = 550, h = 450;
+    const m = { top: 35, right: 35, bottom: 55, left: 60 };
     const cw = w - m.left - m.right;
     const ch = h - m.top - m.bottom;
 
     const g = createSVG("g", { transform: `translate(${m.left},${m.top})` });
     svg.appendChild(g);
 
+    // Grid
     for (let i = 0; i <= 10; i++) {
         const x = (i * cw) / 10;
         const y = (i * ch) / 10;
-        g.appendChild(createSVG("line", { x1: x, y1: 0, x2: x, y2: ch, stroke: "#e2e8f0", "stroke-width": 1 }));
-        g.appendChild(createSVG("line", { x1: 0, y1: y, x2: cw, y2: y, stroke: "#e2e8f0", "stroke-width": 1 }));
+        g.appendChild(createSVG("line", { x1: x, y1: 0, x2: x, y2: ch, stroke: "#e5e7eb", "stroke-width": 1 }));
+        g.appendChild(createSVG("line", { x1: 0, y1: y, x2: cw, y2: y, stroke: "#e5e7eb", "stroke-width": 1 }));
     }
 
+    // Curves
     g.appendChild(createSVG("path", {
         d: genPath(0, 1, cw, ch, d => 1 - d),
         fill: "none",
-        stroke: "#dc2626",
-        "stroke-width": 2.5
+        stroke: "#f59e0b",
+        "stroke-width": 3,
+        "stroke-linecap": "round"
     }));
 
     g.appendChild(createSVG("path", {
         d: genPath(0.01, 0.99, cw, ch, d => 1 - Hq(d, q)),
         fill: "none",
         stroke: "#06b6d4",
-        "stroke-width": 2.5
+        "stroke-width": 3,
+        "stroke-linecap": "round"
     }));
 
+    // Current point
     g.appendChild(createSVG("circle", {
         cx: delta * cw,
         cy: (1 - rho) * ch,
-        r: 7,
-        fill: "#3b82f6",
+        r: 8,
+        fill: "#ec4899",
         stroke: "#ffffff",
-        "stroke-width": 2
+        "stroke-width": 2.5
     }));
 
     drawAxes(g, cw, ch);
-    drawLabels(g, cw, ch, "delta", "rho");
+    drawLabels(g, cw, ch, "δ (Error Rate)", "rho (Code Rate)");
 }
 
 function drawChart2(q, delta) {
     const svg = document.getElementById("chart2");
     svg.innerHTML = "";
 
-    const w = 500, h = 400;
-    const m = { top: 30, right: 30, bottom: 50, left: 50 };
+    const w = 550, h = 450;
+    const m = { top: 35, right: 35, bottom: 55, left: 60 };
     const cw = w - m.left - m.right;
     const ch = h - m.top - m.bottom;
 
     const g = createSVG("g", { transform: `translate(${m.left},${m.top})` });
     svg.appendChild(g);
 
+    // Grid
     for (let i = 0; i <= 10; i++) {
         const x = (i * cw) / 10;
         const y = (i * ch) / 10;
-        g.appendChild(createSVG("line", { x1: x, y1: 0, x2: x, y2: ch, stroke: "#e2e8f0", "stroke-width": 1 }));
-        g.appendChild(createSVG("line", { x1: 0, y1: y, x2: cw, y2: y, stroke: "#e2e8f0", "stroke-width": 1 }));
+        g.appendChild(createSVG("line", { x1: x, y1: 0, x2: x, y2: ch, stroke: "#e5e7eb", "stroke-width": 1 }));
+        g.appendChild(createSVG("line", { x1: 0, y1: y, x2: cw, y2: y, stroke: "#e5e7eb", "stroke-width": 1 }));
     }
 
     g.appendChild(createSVG("path", {
         d: genPath(0.01, 0.99, cw, ch, x => Hq(x, q)),
         fill: "none",
-        stroke: "#3b82f6",
-        "stroke-width": 2.5
+        stroke: "#8b5cf6",
+        "stroke-width": 3,
+        "stroke-linecap": "round"
     }));
 
     g.appendChild(createSVG("path", {
         d: `M0,${ch}L${cw},0`,
         fill: "none",
         stroke: "#94a3b8",
-        "stroke-width": 2,
-        "stroke-dasharray": "5,5"
+        "stroke-width": 2.5,
+        "stroke-dasharray": "6,4",
+        "stroke-linecap": "round"
     }));
 
     g.appendChild(createSVG("circle", {
         cx: delta * cw,
         cy: (1 - Hq(delta, q)) * ch,
-        r: 6,
-        fill: "#f59e0b",
+        r: 7,
+        fill: "#ec4899",
         stroke: "#ffffff",
-        "stroke-width": 2
+        "stroke-width": 2.5
     }));
 
     drawAxes(g, cw, ch);
     drawLabels(g, cw, ch, "x", "Hq(x)");
+}
+
+function drawGapChart(q, rho) {
+    const svg = document.getElementById("gap-chart");
+    svg.innerHTML = "";
+
+    const w = 550, h = 450;
+    const m = { top: 35, right: 35, bottom: 55, left: 65 };
+    const cw = w - m.left - m.right;
+    const ch = h - m.top - m.bottom;
+
+    const g = createSVG("g", { transform: `translate(${m.left},${m.top})` });
+    svg.appendChild(g);
+
+    // Calculate gap values
+    const samples = 200;
+    const gapData = [];
+    let maxGap = 0;
+
+    for (let i = 1; i < samples; i++) {
+        const r = i / samples;
+        const capacity = 1 - r;
+        const randomWords = randomWordsBound(r, q);
+        const gap = capacity - randomWords;
+        gapData.push({ rho: r, gap: gap });
+        maxGap = Math.max(maxGap, gap);
+    }
+
+    // Add some padding to maxGap
+    maxGap = maxGap * 1.1;
+
+    // Grid
+    for (let i = 0; i <= 10; i++) {
+        const x = (i * cw) / 10;
+        const y = (i * ch) / 10;
+        g.appendChild(createSVG("line", { x1: x, y1: 0, x2: x, y2: ch, stroke: "#e5e7eb", "stroke-width": 1 }));
+        g.appendChild(createSVG("line", { x1: 0, y1: y, x2: cw, y2: y, stroke: "#e5e7eb", "stroke-width": 1 }));
+    }
+
+    // Draw filled area under curve
+    let areaPath = `M 0,${ch} `;
+    gapData.forEach(d => {
+        const x = d.rho * cw;
+        const y = (1 - d.gap / maxGap) * ch;
+        areaPath += `L ${x},${y} `;
+    });
+    areaPath += `L ${cw},${ch} Z`;
+
+    g.appendChild(createSVG("path", {
+        d: areaPath,
+        fill: "#f59e0b",
+        "fill-opacity": 0.2
+    }));
+
+    // Draw curve
+    let curvePath = "";
+    gapData.forEach((d, i) => {
+        const x = d.rho * cw;
+        const y = (1 - d.gap / maxGap) * ch;
+        curvePath += (i === 0 ? "M" : "L") + x + "," + y + " ";
+    });
+
+    g.appendChild(createSVG("path", {
+        d: curvePath,
+        fill: "none",
+        stroke: "#f59e0b",
+        "stroke-width": 3,
+        "stroke-linecap": "round"
+    }));
+
+    // Mark current position
+    const currentGap = (1 - rho) - randomWordsBound(rho, q);
+    const cx = rho * cw;
+    const cy = (1 - currentGap / maxGap) * ch;
+
+    g.appendChild(createSVG("circle", {
+        cx, cy, r: 7,
+        fill: "#ec4899",
+        stroke: "#ffffff",
+        "stroke-width": 2.5
+    }));
+
+    // Axes
+    g.appendChild(createSVG("line", {
+        x1: 0, y1: ch, x2: cw, y2: ch,
+        stroke: "#1f2937", "stroke-width": 2.5
+    }));
+    g.appendChild(createSVG("line", {
+        x1: 0, y1: 0, x2: 0, y2: ch,
+        stroke: "#1f2937", "stroke-width": 2.5
+    }));
+
+    // X-axis labels
+    for (let i = 0; i <= 10; i++) {
+        const val = i / 10;
+        const x = val * cw;
+
+        g.appendChild(createSVG("line", {
+            x1: x, y1: ch, x2: x, y2: ch + 5,
+            stroke: "#1f2937", "stroke-width": 1.5
+        }));
+        const xt = createSVG("text", {
+            x, y: ch + 20,
+            "text-anchor": "middle",
+            "font-size": 11,
+            fill: "#4b5563",
+            class: "axis-label"
+        });
+        xt.textContent = val.toFixed(1);
+        g.appendChild(xt);
+    }
+
+    // Y-axis labels
+    for (let i = 0; i <= 5; i++) {
+        const val = (i / 5) * maxGap;
+        const y = ch - (i / 5) * ch;
+
+        g.appendChild(createSVG("line", {
+            x1: 0, y1: y, x2: -5, y2: y,
+            stroke: "#1f2937", "stroke-width": 1.5
+        }));
+        const yt = createSVG("text", {
+            x: -10, y: y + 4,
+            "text-anchor": "end",
+            "font-size": 10,
+            fill: "#4b5563",
+            class: "axis-label"
+        });
+        yt.textContent = val.toExponential(2);
+        g.appendChild(yt);
+    }
+
+    // Axis titles
+    const xLabel = createSVG("text", {
+        x: cw / 2,
+        y: ch + 45,
+        "text-anchor": "middle",
+        "font-size": 14,
+        "font-weight": "bold",
+        fill: "#1f2937",
+        class: "axis-title"
+    });
+    xLabel.textContent = "rho (Code Rate)";
+    g.appendChild(xLabel);
+
+    const yLabel = createSVG("text", {
+        x: -ch / 2,
+        y: -48,
+        "text-anchor": "middle",
+        "font-size": 14,
+        "font-weight": "bold",
+        fill: "#1f2937",
+        transform: "rotate(-90)",
+        class: "axis-title"
+    });
+    yLabel.textContent = "Gap: (1-rho) - Random Words";
+    g.appendChild(yLabel);
 }
 
 // ---------- Low-level SVG Utils ----------
@@ -515,8 +713,8 @@ function createSVG(type, attrs) {
 
 function genPath(s, e, w, h, f) {
     let p = "";
-    for (let i = 0; i <= 100; i++) {
-        const t = s + (e - s) * (i / 100);
+    for (let i = 0; i <= 150; i++) {
+        const t = s + (e - s) * (i / 150);
         const x = ((t - s) / (e - s)) * w;
         const y = (1 - f(t)) * h;
         p += (i === 0 ? "M" : "L") + x + "," + y + " ";
@@ -527,11 +725,11 @@ function genPath(s, e, w, h, f) {
 function drawAxes(g, w, h) {
     g.appendChild(createSVG("line", {
         x1: 0, y1: h, x2: w, y2: h,
-        stroke: "#334155", "stroke-width": 2
+        stroke: "#1f2937", "stroke-width": 2.5
     }));
     g.appendChild(createSVG("line", {
         x1: 0, y1: 0, x2: 0, y2: h,
-        stroke: "#334155", "stroke-width": 2
+        stroke: "#1f2937", "stroke-width": 2.5
     }));
 
     for (let i = 0; i <= 10; i++) {
@@ -541,26 +739,28 @@ function drawAxes(g, w, h) {
 
         g.appendChild(createSVG("line", {
             x1: x, y1: h, x2: x, y2: h + 5,
-            stroke: "#334155", "stroke-width": 2
+            stroke: "#1f2937", "stroke-width": 2
         }));
         const xt = createSVG("text", {
             x, y: h + 20,
             "text-anchor": "middle",
             "font-size": 11,
-            fill: "#64748b"
+            fill: "#4b5563",
+            class: "axis-label"
         });
         xt.textContent = v.toFixed(1);
         g.appendChild(xt);
 
         g.appendChild(createSVG("line", {
             x1: 0, y1: y, x2: -5, y2: y,
-            stroke: "#334155", "stroke-width": 2
+            stroke: "#1f2937", "stroke-width": 2
         }));
         const yt = createSVG("text", {
             x: -10, y: y + 4,
             "text-anchor": "end",
             "font-size": 11,
-            fill: "#64748b"
+            fill: "#4b5563",
+            class: "axis-label"
         });
         yt.textContent = v.toFixed(1);
         g.appendChild(yt);
@@ -570,23 +770,25 @@ function drawAxes(g, w, h) {
 function drawLabels(g, w, h, xl, yl) {
     const x = createSVG("text", {
         x: w / 2,
-        y: h + 40,
+        y: h + 45,
         "text-anchor": "middle",
-        fill: "#334155",
-        "font-size": 13,
-        "font-weight": 600
+        fill: "#1f2937",
+        "font-size": 14,
+        "font-weight": "600",
+        class: "axis-title"
     });
     x.textContent = xl;
     g.appendChild(x);
 
     const y = createSVG("text", {
         x: -h / 2,
-        y: -35,
+        y: -42,
         "text-anchor": "middle",
-        fill: "#334155",
-        "font-size": 13,
-        "font-weight": 600,
-        transform: "rotate(-90)"
+        fill: "#1f2937",
+        "font-size": 14,
+        "font-weight": "600",
+        transform: "rotate(-90)",
+        class: "axis-title"
     });
     y.textContent = yl;
     g.appendChild(y);
@@ -639,7 +841,8 @@ document.addEventListener("DOMContentLoaded", () => {
         entropy: document.getElementById("entropy-value"),
         capacity: document.getElementById("capacity-value"),
         gap: document.getElementById("gap-value"),
-        randomWords: document.getElementById("random-words-value")
+        randomWords: document.getElementById("random-words-value"),
+        capacityGap: document.getElementById("capacity-gap-value")
     };
 
     statusContainer = document.getElementById("status-container");
@@ -656,10 +859,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const body = document.body;
         if (theme === "dark") {
             body.classList.add("dark-theme");
-            if (themeToggle) themeToggle.textContent = "☀️ Day";
+            if (themeToggle) themeToggle.textContent = "☀️ Light Mode";
         } else {
             body.classList.remove("dark-theme");
-            if (themeToggle) themeToggle.textContent = "🌙 Night";
+            if (themeToggle) themeToggle.textContent = "🌙 Dark Mode";
         }
         localStorage.setItem("theme", theme);
     }

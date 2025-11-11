@@ -3,34 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reed-Solomon Proximity Gaps</title>
+    <title>Reed-Solomon Proximity Gaps - Interactive Visualization</title>
     
-
     <!-- External CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
-    <!-- KaTeX styles -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
     
-    <!-- KaTeX scripts -->
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+    <!-- KaTeX scripts - load synchronously -->
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 </head>
 <body>
     <div class="container">
         <header>
             <div class="header-row">
-                <div>
+                <div style="flex: 1;">
                     <h1>Reed-Solomon Proximity Gaps</h1>
                     <p class="subtitle">
-                        Visualization Including
-                            <a href="http://eprint.iacr.org/2025/2046.pdf">eprint.iacr.org/2025/2046</a> &
-                            <a href="http://eprint.iacr.org/2025/2010.pdf">eprint.iacr.org/2025/2010</a>
+                        Interactive Visualization of Recent Breakthroughs:<br>
+                        <a href="http://eprint.iacr.org/2025/2046.pdf" target="_blank">Crites & Stewart (2025)</a> &
+                        <a href="http://eprint.iacr.org/2025/2010.pdf" target="_blank">Diamond & Gruen (2025)</a>
                     </p>
                 </div>
 
                 <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
-                    🌙 Night
+                    🌙 Dark Mode
                 </button>
             </div>
         </header>
@@ -91,83 +89,22 @@
                 <div class="metric-value" id="gap-value">0.030</div>
                 <div class="metric-label">Entropy Gap</div>
             </div>
+            <div class="metric-card">
+                <div class="metric-value" id="capacity-gap-value">0.005</div>
+                <div class="metric-label">Capacity Gap</div>
+            </div>
         </section>
 
-        <div class="viz-grid">
-            <div class="viz-card">
-                <h2>Proximity Gaps Regions</h2>
-                <svg id="regions-chart" viewBox="0 0 500 400"></svg>
-                <div class="region-legend">
-                    <div class="legend-region">
-                        <div class="legend-box" style="background: linear-gradient(135deg, #86efac 0%, #4ade80 100%);"></div>
-                        <span>UDR: $(1-\rho)/2$</span>
-                    </div>
-                    <div class="legend-region">
-                        <div class="legend-box" style="background: linear-gradient(135deg, #93c5fd 0%, #60a5fa 100%);"></div>
-                        <span>LDR: $1-{\rho}^{1/2}$</span>
-                    </div>
-                    <div class="legend-region">
-                        <div class="legend-box" style="background: linear-gradient(135deg, #c4b5fd 0%, #a78bfa 100%);"></div>
-                        <span>Random Words</span>
-                    </div>
-                    <div class="legend-region">
-                        <div class="legend-box" style="background: linear-gradient(135deg, #ef4410 0%, #ef4444 100%);"></div>
-                        <span>Affected bound</span>
-                    </div>
-                    <div class="legend-region">
-                        <div class="legend-box" style="background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);"></div>
-                        <span>Undefined</span>
-                    </div>
-                </div>
-                <p class="viz-description">
-                    Green (UDR) is safe, blue (LDR) uses Johnson bound, red shows Random Words.
-                </p>
-            </div>
-
-            <div class="viz-card">
-                <h2>Capacity Bounds Comparison</h2>
-                <svg id="chart1" viewBox="0 0 500 400"></svg>
-                <div class="chart-legend">
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: #dc2626;"></div>
-                        <span>Capacity $(1-\rho)$</span>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: #06b6d4;"></div>
-                        <span>List-Decode $(1-H_q(\delta))$</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="viz-card">
-                <h2>Entropy Function $H_q(x)$</h2>
-                <svg id="chart2" viewBox="0 0 500 400"></svg>
-                <div class="chart-legend">
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: #3b82f6;"></div>
-                        <span>$H_q(x)$ Entropy</span>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: #94a3b8;"></div>
-                        <span>Identity $(x)$</span>
-                    </div>
-                </div>
-                <p class="viz-description">
-                    Gap $H_q(x) - x \leq 1/\log_2(q)$ characterizes difference between conjectures.
-                </p>
-            </div>
-        </div>
-        
         <div id="status-container"></div>
 
         <section class="regime-bar-section">
             <h2>Regime Indicator</h2>
             <div class="regime-bar-container">
-                <svg id="regime-bar" viewBox="0 0 1000 140"></svg>
+                <svg id="regime-bar" viewBox="0 0 1000 180"></svg>
             </div>
             <div class="regime-legend">
                 <div class="regime-legend-item">
-                    <div class="regime-legend-color" style="background: #22c55e;"></div>
+                    <div class="regime-legend-color" style="background: #10b981;"></div>
                     <span>Unique Decoding: $\delta \leq (1-\rho)/2$</span>
                 </div>
                 <div class="regime-legend-item">
@@ -175,11 +112,11 @@
                     <span>Johnson: $\delta \leq 1-{\rho}^{1/2}$</span>
                 </div>
                 <div class="regime-legend-item">
-                    <div class="regime-legend-color" style="background: #9333ea;"></div>
+                    <div class="regime-legend-color" style="background: #8b5cf6;"></div>
                     <span>Random Words (DG25)</span>
                 </div>
                 <div class="regime-legend-item">
-                    <div class="regime-legend-color" style="background: #f97316;"></div>
+                    <div class="regime-legend-color" style="background: #f59e0b;"></div>
                     <span>Capacity: $\delta \leq 1-\rho$</span>
                 </div>
                 <div class="regime-legend-item">
@@ -189,7 +126,85 @@
             </div>
         </section>
 
-        <section class="findings">
+        <div class="viz-grid">
+            <div class="viz-card">
+                <h2>Proximity Gaps Regions</h2>
+                <svg id="regions-chart" viewBox="0 0 550 450"></svg>
+                <div class="region-legend">
+                    <div class="legend-region">
+                        <div class="legend-box" style="background: #10b981;"></div>
+                        <span>UDR: $(1-\rho)/2$</span>
+                    </div>
+                    <div class="legend-region">
+                        <div class="legend-box" style="background: #3b82f6;"></div>
+                        <span>LDR: $1-{\rho}^{1/2}$</span>
+                    </div>
+                    <div class="legend-region">
+                        <div class="legend-box" style="background: #8b5cf6;"></div>
+                        <span>Random Words</span>
+                    </div>
+                    <div class="legend-region">
+                        <div class="legend-box" style="background: #ef4444;"></div>
+                        <span>Violation Zone</span>
+                    </div>
+                </div>
+                <p class="viz-description">
+                    <strong>Green (UDR):</strong> Guaranteed unique decoding. <strong>Blue (LDR):</strong> Johnson bound regime. <strong>Purple:</strong> Random words bound. <strong>Red:</strong> Beyond all bounds.
+                </p>
+            </div>
+
+            <div class="viz-card">
+                <h2>Capacity Bounds Comparison</h2>
+                <svg id="chart1" viewBox="0 0 550 450"></svg>
+                <div class="chart-legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f59e0b;"></div>
+                        <span>Capacity $(1-\rho)$</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #06b6d4;"></div>
+                        <span>List-Decode $(1-H_q(\delta))$</span>
+                    </div>
+                </div>
+                <p class="viz-description">
+                    Compares the original capacity conjecture $(1-\rho)$ with the actual list-decoding capacity bound using q-ary entropy.
+                </p>
+            </div>
+
+            <div class="viz-card">
+                <h2>Entropy Function $H_q(x)$</h2>
+                <svg id="chart2" viewBox="0 0 550 450"></svg>
+                <div class="chart-legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #8b5cf6;"></div>
+                        <span>$H_q(x)$ Entropy</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #94a3b8;"></div>
+                        <span>Identity $(x)$</span>
+                    </div>
+                </div>
+                <p class="viz-description">
+                    The gap $H_q(x) - x \leq 1/\log_2(q)$ characterizes the difference between capacity conjectures.
+                </p>
+            </div>
+
+            <!-- <div class="viz-card">
+                <h2>Capacity vs Random Words Gap</h2>
+                <svg id="gap-chart" viewBox="0 0 550 450"></svg>
+                <div class="chart-legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f59e0b;"></div>
+                        <span>Gap: $(1-\rho)$ - Random Words</span>
+                    </div>
+                </div>
+                <p class="viz-description">
+                    <strong>Critical visualization:</strong> Shows the tiny but important gap between capacity and random words bound. This gap vanishes as $q \to \infty$, demonstrating where the conjecture fails.
+                </p>
+            </div> -->
+        </div>
+
+        <!-- <section class="findings">
             <h2>Summary of Key Findings</h2>
             <div class="finding-columns">
                 <div>
@@ -199,6 +214,7 @@
                         <li><strong>Correlated Agreement:</strong> Conjecture 8.4 fails beyond list-decoding capacity</li>
                         <li><strong>Modified Bound:</strong> Use $1 - H_q(\delta) - 1/n$ instead of $1 - \rho$</li>
                         <li><strong>Impact:</strong> $\delta$ reduction $\approx 1/31$ for $q \approx 2^{31}$</li>
+                        <li><strong>Practical Consequences:</strong> Affects security parameters in deployed SNARK systems</li>
                     </ul>
                 </div>
                 <div>
@@ -208,16 +224,31 @@
                         <li><strong>Sharp Ball Estimates:</strong> New combinatorial bounds for Hamming ball volumes</li>
                         <li><strong>Concrete Impact:</strong> Shows realistic SNARK parameters may be vulnerable</li>
                         <li><strong>Asymptotic Results:</strong> Proves failure for infinite families with $\rho = o(1)$</li>
+                        <li><strong>Gap Characterization:</strong> Quantifies exactly when and how capacity conjecture breaks</li>
                     </ul>
                 </div>
             </div>
-        </section>
+        </section> -->
 
         <footer>
-            <p>Mahdi Sedaghat | <a href="https://sedaghat.xyz/">sedaghat.xyz</a></p>
+            <p>Created by Mahdi Sedaghat | <a href="https://sedaghat.xyz/" target="_blank">sedaghat.xyz</a></p>
+            <p style="margin-top: 10px; font-size: 0.85em; color: var(--slate-light);">
+                Interactive visualization of recent theoretical breakthroughs in Reed-Solomon code analysis
+            </p>
         </footer>
     </div>
+    
     <script src="{{ url_for('static', filename='script.js') }}"></script>
-
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: "$$", right: "$$", display: true },
+                    { left: "$", right: "$", display: false }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
 </body>
 </html>
