@@ -405,9 +405,9 @@
                 <div class="control-group">
                     <label>
                         <span>Field Size ($q$)</span>
-                        <span class="value-display" id="q-display">256</span>
+                        <span class="value-display" id="q-display">2^128</span>
                     </label>
-                    <input type="range" id="q-slider" min="32" max="512" step="32" value="256">
+                    <input type="range" id="q-slider" min="32" max="256" step="8" value="128">
                 </div>
                 <div class="control-group">
                     <label>
@@ -880,12 +880,22 @@
 
 
         function update() {
-            const q = parseInt(sliders.q.value);
+            // const q = parseInt(sliders.q.value);
+            const exponent_b = parseInt(sliders.q.value);
             const n = parseInt(sliders.n.value);
             const k = Math.min(parseInt(sliders.k.value), n - 8);
             const delta = parseFloat(sliders.delta.value);
+            
+            
+            // Update the display to show 2^b (e.g., 2^32)
+            displays.q.textContent = `2^${exponent_b}`;
 
-            displays.q.textContent = q;
+            // Calculate the actual field size q = 2^b
+            const q = Math.pow(2, exponent_b);
+            
+            
+
+            // displays.q.textContent = q;
             displays.n.textContent = n;
             displays.k.textContent = k;
             displays.delta.textContent = delta.toFixed(3);
