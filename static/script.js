@@ -32,7 +32,7 @@ function update() {
     const exp_q = parseInt(sliders.q.value, 10);
     const exp_n = parseInt(sliders.n.value, 10);
     let exp_k = parseInt(sliders.k.value, 10);
-    const delta = parseFloat(sliders.delta.value);
+    let delta = parseFloat(sliders.delta.value); 
 
     // Enforce k exponent < n exponent
     if (exp_k >= exp_n) {
@@ -44,6 +44,13 @@ function update() {
     const q = Math.pow(2, exp_q);
     const n = Math.pow(2, exp_n);
     const k = Math.pow(2, exp_k);
+    const rho = k / n;
+
+    // Enforce delta < rho
+    if (delta >= rho) {
+        delta = Math.max(0, rho - 0.01);  // small safety so it doesn't go negative
+        sliders.delta.value = delta;
+    }
 
     // Displays (symbolic)
     displays.q.textContent = `2^${exp_q}`;
@@ -51,7 +58,6 @@ function update() {
     displays.k.textContent = `2^${exp_k}`;
     displays.delta.textContent = delta.toFixed(3);
 
-    const rho = k / n;
     const entropy = Hq(delta, q);
     const listCap = 1 - entropy;
     const origCap = 1 - rho;
