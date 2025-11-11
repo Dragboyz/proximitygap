@@ -48,7 +48,7 @@ function update() {
 
     // Enforce delta < rho
     if (delta >= rho) {
-        delta = Math.max(0, rho - 0.01);
+        delta = Math.max(0, rho - 0.001);
         sliders.delta.value = delta;
     }
 
@@ -99,6 +99,20 @@ function update() {
     }
     statusContainer.innerHTML = statusHTML;
 
+    // Re-render math specifically for status container
+    if (window.renderMathInElement) {
+        // Use setTimeout to ensure DOM has updated
+        setTimeout(() => {
+            renderMathInElement(statusContainer, {
+                delimiters: [
+                    { left: "$$", right: "$$", display: true },
+                    { left: "$", right: "$", display: false }
+                ],
+                throwOnError: false
+            });
+        }, 0);
+    }
+
     // Plots
     drawRegimeBar(rho, delta, q);
     drawRegionsChart(q, delta, rho);
@@ -106,7 +120,7 @@ function update() {
     drawChart2(q, delta);
     drawGapChart(q, rho);
 
-    // Re-render math
+    // Re-render math for everything else (regime bar, etc.)
     if (window.renderMathInElement) {
         renderMathInElement(document.body, {
             delimiters: [
