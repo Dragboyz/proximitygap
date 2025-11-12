@@ -47,8 +47,8 @@ function update() {
     const rho = k / n;
 
     // Enforce delta < rho
-    if (delta >= rho) {
-        delta = Math.max(0, rho - 0.001);
+    if (delta >= 1 - rho) {
+        delta = Math.max(0, 1 - rho - 0.001);
         sliders.delta.value = delta;
     }
 
@@ -272,6 +272,7 @@ function drawRegimeBar(rho, delta, q) {
 
 function drawRegionsChart(q, delta, rho) {
     const svg = document.getElementById("regions-chart");
+    if (!svg) return;
     svg.innerHTML = "";
 
     const width = 550, height = 450;
@@ -560,6 +561,7 @@ function drawChart2(q, delta) {
 
 function drawGapChart(q, rho) {
     const svg = document.getElementById("gap-chart");
+    if (!svg) return;           // ← add this line
     svg.innerHTML = "";
 
     const w = 550, h = 450;
